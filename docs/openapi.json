@@ -1,0 +1,462 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "KasKu PWS REST API",
+    "version": "1.0.0",
+    "description": "Backend REST API KasKu (Node.js, Express, Sequelize, PostgreSQL) untuk Project Akhir Pengembangan Web Service."
+  },
+  "servers": [{ "url": "/api", "description": "Server relatif (lokal maupun Vercel)" }],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "security": [{ "bearerAuth": [] }],
+  "paths": {
+    "/auth/register": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Register pengguna baru",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["nama", "email", "password"],
+                "properties": {
+                  "nama": { "type": "string", "example": "Budi Santoso" },
+                  "email": { "type": "string", "example": "budi@example.com" },
+                  "password": { "type": "string", "example": "rahasia123" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Registrasi berhasil" },
+          "400": { "description": "Validasi gagal" },
+          "409": { "description": "Email sudah terdaftar" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Login untuk mendapatkan access_token dan refresh_token",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "example": "admin@kasku.com" },
+                  "password": { "type": "string", "example": "admin123" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Login berhasil" },
+          "400": { "description": "Input tidak valid" },
+          "401": { "description": "Email atau password salah" }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Perbarui access_token menggunakan refresh_token",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["refresh_token"],
+                "properties": {
+                  "refresh_token": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Token diperbarui" },
+          "401": { "description": "Refresh token tidak valid" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Logout dan cabut refresh_token",
+        "responses": {
+          "200": { "description": "Logout berhasil" },
+          "401": { "description": "Tidak terautentikasi" }
+        }
+      }
+    },
+    "/kategori": {
+      "get": {
+        "tags": ["Kategori"],
+        "summary": "Ambil daftar kategori (dukung pencarian ?q=)",
+        "parameters": [
+          { "name": "q", "in": "query", "schema": { "type": "string" }, "required": false }
+        ],
+        "responses": { "200": { "description": "Berhasil" }, "401": { "description": "Unauthorized" } }
+      },
+      "post": {
+        "tags": ["Kategori"],
+        "summary": "Tambah kategori baru (khusus Admin)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["nama", "jenis"],
+                "properties": {
+                  "nama": { "type": "string", "example": "Investasi" },
+                  "jenis": { "type": "string", "enum": ["pemasukan", "pengeluaran"], "example": "pengeluaran" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Berhasil dibuat" },
+          "403": { "description": "Khusus Admin" }
+        }
+      }
+    },
+    "/kategori/{id}": {
+      "get": {
+        "tags": ["Kategori"],
+        "summary": "Detail kategori",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Berhasil" }, "404": { "description": "Tidak ditemukan" } }
+      },
+      "put": {
+        "tags": ["Kategori"],
+        "summary": "Ubah kategori (khusus Admin)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["nama", "jenis"],
+                "properties": {
+                  "nama": { "type": "string" },
+                  "jenis": { "type": "string", "enum": ["pemasukan", "pengeluaran"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Berhasil diubah" }, "403": { "description": "Khusus Admin" } }
+      },
+      "delete": {
+        "tags": ["Kategori"],
+        "summary": "Hapus kategori (khusus Admin)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": {
+          "200": { "description": "Berhasil dihapus" },
+          "403": { "description": "Khusus Admin" },
+          "409": { "description": "Masih berelasi (RESTRICT)" }
+        }
+      }
+    },
+    "/dompet": {
+      "get": {
+        "tags": ["Dompet"],
+        "summary": "Ambil daftar dompet milik user login (?q=)",
+        "parameters": [{ "name": "q", "in": "query", "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Berhasil" } }
+      },
+      "post": {
+        "tags": ["Dompet"],
+        "summary": "Tambah dompet baru",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["nama"],
+                "properties": {
+                  "nama": { "type": "string", "example": "BCA" },
+                  "saldo": { "type": "number", "example": 500000 }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Berhasil dibuat" } }
+      }
+    },
+    "/dompet/{id}": {
+      "get": {
+        "tags": ["Dompet"],
+        "summary": "Detail dompet",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Berhasil" }, "404": { "description": "Tidak ditemukan" } }
+      },
+      "put": {
+        "tags": ["Dompet"],
+        "summary": "Ubah dompet",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["nama", "saldo"],
+                "properties": {
+                  "nama": { "type": "string" },
+                  "saldo": { "type": "number" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Berhasil diubah" } }
+      },
+      "delete": {
+        "tags": ["Dompet"],
+        "summary": "Hapus dompet",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Berhasil dihapus" }, "409": { "description": "RESTRICT" } }
+      }
+    },
+    "/transaksi": {
+      "get": {
+        "tags": ["Transaksi"],
+        "summary": "Ambil daftar transaksi JOIN dompet/kategori (?q=)",
+        "parameters": [{ "name": "q", "in": "query", "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Berhasil" } }
+      },
+      "post": {
+        "tags": ["Transaksi"],
+        "summary": "Tambah transaksi baru",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["dompet_id", "kategori_id", "jenis", "nominal", "tanggal"],
+                "properties": {
+                  "dompet_id": { "type": "integer", "example": 1 },
+                  "kategori_id": { "type": "integer", "example": 3 },
+                  "jenis": { "type": "string", "enum": ["pemasukan", "pengeluaran"], "example": "pengeluaran" },
+                  "nominal": { "type": "number", "example": 35000 },
+                  "tanggal": { "type": "string", "example": "2026-12-29" },
+                  "catatan": { "type": "string", "example": "Makan siang" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Berhasil dibuat" } }
+      }
+    },
+    "/transaksi/{id}": {
+      "get": {
+        "tags": ["Transaksi"],
+        "summary": "Detail transaksi",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Berhasil" }, "404": { "description": "Tidak ditemukan" } }
+      },
+      "put": {
+        "tags": ["Transaksi"],
+        "summary": "Ubah transaksi",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["dompet_id", "kategori_id", "jenis", "nominal", "tanggal"],
+                "properties": {
+                  "dompet_id": { "type": "integer" },
+                  "kategori_id": { "type": "integer" },
+                  "jenis": { "type": "string", "enum": ["pemasukan", "pengeluaran"] },
+                  "nominal": { "type": "number" },
+                  "tanggal": { "type": "string" },
+                  "catatan": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Berhasil diubah" } }
+      },
+      "delete": {
+        "tags": ["Transaksi"],
+        "summary": "Hapus transaksi",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Berhasil dihapus" } }
+      }
+    },
+    "/ringkasan": {
+      "get": {
+        "tags": ["Ringkasan"],
+        "summary": "Total pemasukan, pengeluaran, dan selisih user login",
+        "responses": { "200": { "description": "Berhasil" } }
+      }
+    },
+    "/anggaran": {
+      "get": {
+        "tags": ["Anggaran"],
+        "summary": "Ambil daftar anggaran JOIN kategori (?q=)",
+        "parameters": [{ "name": "q", "in": "query", "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Berhasil" } }
+      },
+      "post": {
+        "tags": ["Anggaran"],
+        "summary": "Tambah anggaran baru",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["kategori_id", "bulan", "batas"],
+                "properties": {
+                  "kategori_id": { "type": "integer", "example": 3 },
+                  "bulan": { "type": "string", "example": "2026-12" },
+                  "batas": { "type": "number", "example": 1000000 },
+                  "terpakai": { "type": "number", "example": 250000 }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Berhasil dibuat" } }
+      }
+    },
+    "/anggaran/{id}": {
+      "get": {
+        "tags": ["Anggaran"],
+        "summary": "Detail anggaran",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Berhasil" } }
+      },
+      "put": {
+        "tags": ["Anggaran"],
+        "summary": "Ubah anggaran",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["kategori_id", "bulan", "batas", "terpakai"],
+                "properties": {
+                  "kategori_id": { "type": "integer" },
+                  "bulan": { "type": "string" },
+                  "batas": { "type": "number" },
+                  "terpakai": { "type": "number" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Berhasil diubah" } }
+      },
+      "delete": {
+        "tags": ["Anggaran"],
+        "summary": "Hapus anggaran",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Berhasil dihapus" } }
+      }
+    },
+    "/target": {
+      "get": {
+        "tags": ["Target Tabungan"],
+        "summary": "Ambil daftar target tabungan JOIN dompet (?q=)",
+        "parameters": [{ "name": "q", "in": "query", "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Berhasil" } }
+      },
+      "post": {
+        "tags": ["Target Tabungan"],
+        "summary": "Tambah target tabungan",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["dompet_id", "nama", "target_nominal", "tenggat"],
+                "properties": {
+                  "dompet_id": { "type": "integer", "example": 1 },
+                  "nama": { "type": "string", "example": "Beli Laptop" },
+                  "target_nominal": { "type": "number", "example": 5000000 },
+                  "terkumpul": { "type": "number", "example": 1000000 },
+                  "tenggat": { "type": "string", "example": "2027-06-30" },
+                  "status": { "type": "string", "enum": ["berjalan", "tercapai", "dibatalkan"], "example": "berjalan" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Berhasil dibuat" } }
+      }
+    },
+    "/target/{id}": {
+      "get": {
+        "tags": ["Target Tabungan"],
+        "summary": "Detail target tabungan",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Berhasil" } }
+      },
+      "put": {
+        "tags": ["Target Tabungan"],
+        "summary": "Ubah target tabungan",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["dompet_id", "nama", "target_nominal", "terkumpul", "tenggat", "status"],
+                "properties": {
+                  "dompet_id": { "type": "integer" },
+                  "nama": { "type": "string" },
+                  "target_nominal": { "type": "number" },
+                  "terkumpul": { "type": "number" },
+                  "tenggat": { "type": "string" },
+                  "status": { "type": "string", "enum": ["berjalan", "tercapai", "dibatalkan"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Berhasil diubah" } }
+      },
+      "delete": {
+        "tags": ["Target Tabungan"],
+        "summary": "Hapus target tabungan",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }],
+        "responses": { "200": { "description": "Berhasil dihapus" } }
+      }
+    }
+  }
+}
